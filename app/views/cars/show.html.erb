@@ -1,5 +1,9 @@
 <h1>Carrinho</h1>
 
+<% if alert.present? %>
+    <p class="erros-form" role="alert"><%= alert %></p>
+<% end %>
+
 <% if @line_items.empty? %>
     <p>Seu carrinho está vazio.</p>
     <%= link_to "Ver catálogo", catalogo_path %>
@@ -22,7 +26,15 @@
                     <td><%= preco_br(item.produto.preco) %></td>
                     <td>
                         <%= form_with url: line_item_path(item), method: :patch do |form| %>
-                        <%= form.number_field :quantidade, value: item.quantidade, min: 0 %>
+                        <%= form.text_field :quantidade,
+                                            value: item.quantidade,
+                                            inputmode: "numeric",
+                                            pattern: "[0-9]+",
+                                            required: true,
+                                            title: "Use números inteiros. Digite 0 para remover o item.",
+                                            aria: { describedby: "quantidade-#{item.id}-erro" },
+                                            data: { validar_quantidade: true, quantidade_minima: 0, mensagem_erro: "quantidade-#{item.id}-erro" } %>
+                        <p id="quantidade-<%= item.id %>-erro" class="erro-quantidade" aria-live="polite"></p>
                         <%= form.submit "Atualizar" %>
                         <% end %>
                     </td>

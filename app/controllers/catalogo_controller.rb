@@ -1,6 +1,6 @@
 class CatalogoController < ApplicationController
   def index
-    @produtos = Produto.with_attached_imagens.order(:nome)
+    @produtos = Produto.ativos.with_attached_imagens.order(:nome)
 
     if params[:busca].present?
       termo = "%#{Produto.sanitize_sql_like(params[:busca])}%"
@@ -13,7 +13,7 @@ class CatalogoController < ApplicationController
   end
 
   def show
-    @produto = Produto.find(params[:id])
+    @produto = Produto.ativos.find(params[:id])
   end
 
 end 

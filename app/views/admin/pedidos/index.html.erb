@@ -1,0 +1,47 @@
+
+<h1>Pedidos</h1>
+
+<% if @novos.any? %>
+    <section class="notificacao-pedidos">
+        <h2><i class="bi bi-bell-fill"></i> <%= @novos.size %> pedido(s) novo(s) aguardando atendimento</h2>
+        <ul>
+        <% @novos.first(5).each do |pedido| %>
+            <li>
+            Pedido #<%= pedido.id %> — <%= pedido.nome %> — <%= preco_br(pedido.total) %>
+            (<%= l(pedido.created_at, format: :short) %>)
+            <%= link_to "Ver", admin_pedido_path(pedido) %>
+            </li>
+        <% end %>
+        </ul>
+    </section>
+    <% end %>
+
+    <%= form_with url: admin_pedidos_path, method: :get, class: "filtro-admin" do |form| %>
+    <%= form.number_field :numero, value: params[:numero], placeholder: "Nº do pedido" %>
+    <%= form.text_field :nome, value: params[:nome], placeholder: "Nome do cliente" %>
+    <%= form.date_field :data, value: params[:data] %>
+    <%= form.submit "Buscar" %>
+    <%= link_to "Limpar", admin_pedidos_path %>
+    <% end %>
+
+    <% if @pedidos.empty? %>
+    <p>Nenhum pedido encontrado.</p>
+    <% else %>
+    <table>
+        <thead>
+        <tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Total</th><th>Status</th><th>Ações</th></tr>
+        </thead>
+        <tbody>
+        <% @pedidos.each do |pedido| %>
+            <tr class="<%= 'pedido-novo' if pedido.status == 'criado' %>">
+            <td>#<%= pedido.id %></td>
+            <td><%= l(pedido.created_at, format: :short) %></td>
+            <td><%= pedido.nome %></td>
+            <td><%= preco_br(pedido.total) %></td>
+            <td><%= pedido.status_rotulo %></td>
+            <td><%= link_to "Ver", admin_pedido_path(pedido) %></td>
+            </tr>
+        <% end %>
+        </tbody>
+    </table>
+<% end %>

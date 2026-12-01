@@ -1,0 +1,14 @@
+
+<h1>Métricas</h1>
+
+<%= form_with url: admin_metricas_path, method: :get, class: "filtro-admin" do |form| %>
+    <%= form.select :mes, I18n.t("date.month_names").compact.each_with_index.map { |nome, i| [nome.capitalize, i + 1] }, selected: @mes %>
+    <%= form.number_field :ano, value: @ano, min: 2000, max: 2100 %>
+    <%= form.submit "Ver" %>
+<% end %>
+
+<h2>Mensal: <%= I18n.t("date.month_names")[@mes].capitalize %> de <%= @ano %></h2>
+<%= render "bloco", dados: @mensal %>
+
+<h2>Anual: <%= @ano %></h2>
+<%= render "bloco", dados: @anual %>

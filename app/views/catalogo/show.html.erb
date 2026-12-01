@@ -32,9 +32,21 @@
     <h1><%= @produto.nome %></h1>
     <p class="preco"><%= preco_br(@produto.preco) %></p>
 
+    <% if alert.present? %>
+      <p class="erros-form" role="alert"><%= alert %></p>
+    <% end %>
+
     <%= form_with url: line_items_path, method: :post, class: "form-compra" do |form| %>
       <%= form.hidden_field :produto_id, value: @produto.id %>
-      <%= form.number_field :quantidade, value: 1, min: 1 %>
+      <%= form.text_field :quantidade,
+                          value: 1,
+                          inputmode: "numeric",
+                          pattern: "[0-9]+",
+                          required: true,
+                          title: "Digite uma quantidade inteira maior que zero.",
+                          aria: { describedby: "quantidade-produto-erro" },
+                          data: { validar_quantidade: true, quantidade_minima: 1, mensagem_erro: "quantidade-produto-erro" } %>
+      <p id="quantidade-produto-erro" class="erro-quantidade" aria-live="polite"></p>
       <%= form.submit "Comprar" %>
     <% end %>
 

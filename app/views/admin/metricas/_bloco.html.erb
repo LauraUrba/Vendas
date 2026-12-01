@@ -1,0 +1,7 @@
+<div class="cards-metricas">
+    <div class="card-metrica"><span>Quantidade de pedidos</span><strong><%= dados[:pedidos] %></strong></div>
+    <div class="card-metrica"><span>Itens vendidos</span><strong><%= dados[:itens] %></strong></div>
+    <div class="card-metrica"><span>Faturamento total</span><strong><%= preco_br(dados[:faturamento]) %></strong></div>
+    <div class="card-metrica"><span>Ticket médio</span><strong><%= preco_br(dados[:ticket_medio]) %></strong></div>
+</div>
+<p class="nota-metricas">Pedidos cancelados e não finalizados não entram na conta.</p>

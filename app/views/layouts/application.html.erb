@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
   <head>
     <title><%= content_for(:title) || "Loja Weasley" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -11,9 +11,6 @@
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
@@ -22,21 +19,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
   </head>
 
-  <header class="topo">
-  <div class="topo-conteudo">
-    <%= link_to "Gemialidades Weasley", catalogo_path, class: "logo" %>
-    <%= link_to carrinho_path, class: "link-topo" do %>
-      <i class="bi bi-cart3"></i> Carrinho
-    <% end %>
-  </div>
-  </header>
+  <body>
+    <%= link_to "Pular para o conteúdo principal", "#main-content", class: "skip-link" %>
 
-  <main>
-    <%= yield %>
-  </main>
+    <% unless controller_name == "sessions" %>
+      <header class="topo">
+        <div class="topo-conteudo">
+          <%= link_to "Gemialidades Weasley", (admin_user_signed_in? ? admin_produtos_path : catalogo_path), class: "logo" %>
+          
+          <% if controller_path.start_with?("admin/") %>
+            <% if admin_user_signed_in? %>
+              <%= render "admin/menu" %>
+            <% end %>
+          <% else %>
+            <%= link_to carrinho_path, class: "link-topo" do %>
+              <i class="bi bi-cart3"></i> Carrinho
+            <% end %>
+          <% end %>
+        </div>
+      </header>
+    <% end %>
+
+    <main id="main-content" tabindex="-1">
+      <%= yield %>
+    </main>
+  </body>
 </html>

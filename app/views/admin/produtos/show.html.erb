@@ -1,0 +1,14 @@
+<p style="color: green"><%= notice %></p>
+
+<%= render "admin/produtos/produto", produto: @produto %>
+
+<div class="admin-produto-acoes admin-ficha-acoes">
+  <%= link_to "Editar este produto", edit_admin_produto_path(@produto) %> |
+  <%= link_to "Voltar para produtos", admin_produtos_path %>
+
+  <% if @produto.ativo? %>
+    <%= button_to "Desabilitar produto", desabilitar_admin_produto_path(@produto), method: :patch, class: "btn-perigo" %>
+  <% else %>
+    <%= button_to "Reabilitar produto", reabilitar_admin_produto_path(@produto), method: :patch, class: "btn-sucesso" %>
+  <% end %>
+</div>

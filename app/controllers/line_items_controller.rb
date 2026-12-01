@@ -1,7 +1,15 @@
 class LineItemsController < ApplicationController
     def create
         produto = Produto.find(params[:produto_id])
-        qtd = [params.fetch(:quantidade, 1).to_i, 1].max
+        qtd = quantidade_inteira(params.fetch(:quantidade, "1"))
+        if qtd.nil?
+            redirect_to catalogo_produto_path(produto), alert: "Quantidade inválida."
+            return
+        end
+        unless qtd.positive?
+            redirect_to catalogo_produto_path(produto), alert: "A quantidade precisa ser maior que zero."
+            return
+        end
 
         item = current_car.line_items.find_or_initialize_by(produto: produto)
         #O current_car cria ou recupera o carrinho pela sessão 
@@ -14,7 +22,12 @@ class LineItemsController < ApplicationController
 
     def update 
         item = current_car.line_items.find(params[:id])
-        quantidade = params[:quantidade].to_i
+        quantidade = quantidade_inteira(params[:quantidade])
+
+        if quantidade.nil?
+            redirect_to carrinho_path, alert: "Quantidade inválida."
+            return
+        end
 
         if quantidade > 0
             item.update!(quantidade: quantidade)
@@ -28,5 +41,14 @@ class LineItemsController < ApplicationController
     def destroy 
         current_car.line_items.find(params[:id]).destroy
         redirect_to carrinho_path, notice: "Item removido do carrinho.", status: :see_other
+    end
+
+    private
+
+    def quantidade_inteira(valor)
+        texto = valor.to_s
+        return unless texto.match?(/\A[0-9]+\z/)
+
+        Integer(texto, 10)
     end
 end

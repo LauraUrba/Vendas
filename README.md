@@ -21,12 +21,18 @@ A aplicação permite:
 - consultar um catálogo de produtos;
 - pesquisar produtos pelo nome ou pela descrição;
 - consultar os detalhes e as três imagens de um produto;
+- administrar produtos em uma área protegida por login, incluindo edição,
+  desabilitação e reabilitação;
+- consultar pedidos e métricas na área administrativa;
+- imprimir etiquetas de envio;
 - adicionar múltiplas unidades ao carrinho;
 - alterar ou remover itens;
 - calcular subtotal e total;
 - cadastrar os dados de cliente, entrega e pagamento;
 - validar o CPF;
-- criar um pedido persistido no banco de dados.
+- criar pedidos e acompanhar, finalizar ou cancelar um pedido na sessão do
+  navegador que o criou.
+- Proibir um produto com mesmo nome
 
 ---
 
@@ -154,6 +160,11 @@ O scaffold cria uma base inicial, mas não substitui a implementação das regra
 ---
 
 ## Produtos, catálogo e busca
+
+O cadastro e a manutenção dos produtos ficam na área administrativa em
+`/admin/produtos`. A área permite criar, consultar, editar, desabilitar e
+reabilitar produtos; ela não possui exclusão definitiva. Produtos desabilitados
+continuam no banco, mas não aparecem no catálogo nem na busca pública.
 
 ### Produto
 
@@ -317,7 +328,8 @@ Ao finalizar o pedido, o usuário envia os dados:
 - forma de pagamento.
 
 O model [Pedido](app/models/pedido.rb) valida presença, forma de pagamento e
-CPF. Neste momento, os status permitidos pelo código são `criado` e `cancelado`.
+CPF. Os status usados pela aplicação são `criado`, `finalizado`,
+`em_separacao`, `enviado` e `cancelado`.
 
 ### Junção entre carrinho e pedido
 
@@ -327,7 +339,22 @@ No método `PedidosController#create`:
 2. o total é calculado no back-end;
 3. o pedido é criado;
 4. os `LineItem` do carrinho recebem o `pedido_id`;
-5. o ID do carrinho é removido da sessão.
+5. o ID do pedido é guardado na sessão atual para autorizar o cliente a consultar
+   ou atualizar esse pedido;
+6. o ID do carrinho é removido da sessão.
+
+As rotas públicas `GET /pedidos/:id` e `PATCH /pedidos/:id` só encontram pedidos
+registrados na sessão que os criou. Assim, alterar o ID da URL não permite
+consultar ou modificar o pedido de outra sessão. O navegador pode consultar até
+20 pedidos criados na mesma sessão; limpar os dados da sessão/cookies remove
+essa autorização. O administrador consulta os pedidos pelas rotas protegidas
+em `/admin/pedidos`.
+
+O cliente pode finalizar ou cancelar o pedido na página de detalhes. A
+finalização só é permitida enquanto o pedido está `criado`; pedidos enviados
+não podem ser cancelados. Alterações de status realizadas pelo administrador
+também são registradas em `PedidoLog`, com status anterior, novo status e
+administrador responsável.
 
 Isso permite que um mesmo tipo de item tenha duas referências:
 
@@ -361,11 +388,88 @@ O validador:
 Não foi necessária uma gem específica para validar CPF. Os dados são normalizados
 para apenas números antes da persistência.
 
+## Área administrativa
+
+### Login e cadastro
+
+A autenticação administrativa usa Devise. Os comandos principais para configurar
+o recurso são:
+
+```bash
+bundle add devise devise-i18n rails-i18n
+bin/rails generate devise:install
+bin/rails generate devise AdminUser
+bin/rails generate migration AddUsernameToAdminUsers username:string:uniq
+bin/rails db:migrate
+bin/rails generate devise:views
+```
+
+O cadastro de dados iniciais do administrador é feito em
+[db/seeds.rb](db/seeds.rb):
+
+```bash
+bin/rails db:seed
+```
+
+Esse seed cria ou atualiza a conta administrativa definida no arquivo; não
+cria produtos de exemplo. Use os dados de login definidos ali no ambiente de
+desenvolvimento e substitua credenciais fixas antes de publicar a aplicação.
+
+As rotas são `/admin/login`, `/admin/cadastro` e `/admin/logout`. Após o login,
+o administrador é direcionado para `/admin/produtos`. As telas customizadas
+ficam em `app/views/admin` e `app/views/admin_users`; a rota `/admin` redireciona
+para a lista de produtos. O acesso às páginas administrativas é protegido por
+`authenticate_admin_user!`, herdado de
+[Admin::BaseController](app/controllers/admin/base_controller.rb).
+
+`devise-i18n` fornece traduções para o Devise, e
+[devise.pt-BR.yml](config/locales/devise.pt-BR.yml) contém as mensagens
+personalizadas em português. `rails-i18n` fornece traduções gerais do Rails,
+como nomes de meses e formatos de data.
+
+### Administração de produtos
+
+Os produtos são mantidos em `/admin/produtos`, com acesso protegido. O
+administrador pode criar, consultar a ficha, editar, desabilitar e reabilitar
+produtos. A exclusão definitiva não é oferecida: produtos desabilitados
+continuam no banco de dados, mas deixam de aparecer no catálogo público e na
+busca. Para voltar a exibi-los, o administrador pode reabilitá-los.
+
+Cada produto exige nome, descrição, preço não negativo e exatamente três
+imagens. O nome não pode ser repetido, mesmo com diferenças de maiúsculas,
+minúsculas ou espaços nas extremidades. O formulário e as regras do modelo ficam
+em `app/views/admin/produtos` e [Produto](app/models/produto.rb).
+
+### Pedidos e etiquetas
+
+Em `/admin/pedidos`, o administrador pode listar e filtrar pedidos por número,
+nome do cliente e data, abrir os detalhes e imprimir uma etiqueta. Os detalhes
+mostram os dados de entrega e pagamento e os itens. Alterações de status são
+registradas em `PedidoLog`, mas o histórico ainda não é exibido nessa tela.
+
+A etiqueta é uma página HTML independente, renderizada sem o layout geral em
+[etiquetas.html.erb](app/views/admin/pedidos/etiquetas.html.erb). O CSS define o
+tamanho e as regras `@media print`; um pequeno handler JavaScript chama
+`window.print()` quando o botão é acionado. Não foi usada uma gem de PDF: a
+impressão é feita pelo navegador.
+
+### Métricas
+
+A tela `/admin/metricas` permite selecionar mês e ano e apresenta resultados
+mensais e anuais: quantidade de pedidos, quantidade de itens, faturamento e
+ticket médio. Os cálculos estão em
+[Admin::MetricasController](app/controllers/admin/metricas_controller.rb) e
+usam consultas do Active Record (`count`, `sum` e filtros por período). Pedidos
+cancelados não entram no faturamento. Não foi necessária uma gem de gráficos ou
+de métricas; os valores são apresentados pela view Rails.
+
 ---
+
 
 ## API JSON
 
-A pesquisa é uma API JSON acessível pelo prefixo `/produtos/buscar`.
+A pesquisa pública é uma API JSON acessível pelo endpoint
+`GET /produtos/buscar.json?q=termo`.
 
 As respostas são construídas com Jbuilder, que cria a chave `imagens`. Cada
 imagem recebe uma URL gerada por:
@@ -377,24 +481,39 @@ url_for(imagem)
 Principais rotas da aplicação:
 
 ```text
+Administrador
+GET    /admin/produtos
+POST   /admin/produtos
+GET    /admin/produtos/:id
+PATCH  /admin/produtos/:id
+PATCH  /admin/produtos/:id/desabilitar
+PATCH  /admin/produtos/:id/reabilitar
+GET    /admin/pedidos/:id/etiquetas
+GET    /admin/pedidos
+GET    /admin/pedidos/:id
+PATCH  /admin/pedidos/:id
+GET    /admin/metricas
+
+Cliente
+GET    /produtos/buscar.json?q=termo
 GET    /catalogo
 GET    /catalogo/:id
-GET    /produtos/buscar.json?q=termo
 GET    /carrinho
 POST   /carrinho/itens
 PATCH  /carrinho/itens/:id
 DELETE /carrinho/itens/:id
 POST   /pedidos
 GET    /pedidos/:id
+PATCH  /pedidos/:id
 ```
 
 ---
 
 ## Banco de dados inicial
 
-Os dados de exemplo são criados por [db/seeds.rb](db/seeds.rb) usando
-`find_or_initialize_by`. Dessa forma, executar o seed novamente atualiza o
-produto encontrado ou o cria caso ele ainda não exista.
+O arquivo [db/seeds.rb](db/seeds.rb) cria ou atualiza a conta administrativa
+para desenvolvimento. Ele não cria pedidos nem produtos: cadastre produtos
+pela área administrativa e crie pedidos pelo fluxo do cliente.
 
 Para preparar tabelas a partir das migrations:
 
@@ -416,6 +535,9 @@ bin/rails db:seed
 | Gem | Uso |
 | --- | --- |
 | `rails` | framework MVC, Active Record, validações, sessões e rotas |
+| `devise` | autenticação da conta administrativa |
+| `devise-i18n` | traduções das mensagens do Devise |
+| `rails-i18n` | traduções gerais do Rails, como datas e meses |
 | `pg` | comunicação da aplicação com PostgreSQL |
 | `propshaft` | entrega dos arquivos estáticos |
 | `jsbundling-rails` | integração com esbuild |
@@ -466,3 +588,5 @@ bin/rubocop
 
 - [Vídeo sobre desenvolvimento da aplicação Rails](https://www.youtube.com/watch?v=dtfH5h0uc6Y&list=PLHFP2OPUpCeZcPutT9yn4-e0bMmrn5Gd1&index=5)
 - [Vídeo de apoio para implementação e estudo](https://www.youtube.com/watch?v=R_LSbReOJHU)
+
+- [Video de apoio para criar login] (https://www.youtube.com/watch?v=L-U334uLrDQ)

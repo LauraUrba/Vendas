@@ -1,0 +1,12 @@
+<% content_for :title, "Editando produto" %>
+
+<h1>Editar produto</h1>
+
+<%= render "form", produto: @produto %>
+
+<br>
+
+<div>
+  <%= link_to "Exibir produto", admin_produto_path(@produto) %> |
+  <%= link_to "Voltar para produtos", admin_produtos_path %>
+</div>

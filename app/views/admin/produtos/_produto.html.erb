@@ -1,0 +1,29 @@
+<article class="admin-produto-ficha" id="<%= dom_id produto %>">
+  <header class="admin-ficha-cabecalho">
+    <h2><%= produto.nome %></h2>
+    <span class="admin-status <%= produto.ativo? ? "ativo" : "desabilitado" %>">
+      <%= produto.ativo? ? "Ativo" : "Desabilitado" %>
+    </span>
+  </header>
+
+  <div class="admin-ficha-fotos">
+    <% if produto.imagens.attached? %>
+      <% produto.imagens.each_with_index do |imagem, indice| %>
+        <%= image_tag imagem, alt: "#{produto.nome}, foto #{indice + 1}" %>
+      <% end %>
+    <% else %>
+      <p>Sem fotos cadastradas.</p>
+    <% end %>
+  </div>
+
+  <dl class="admin-ficha-dados">
+    <div>
+      <dt>Preço</dt>
+      <dd><%= preco_br(produto.preco) %></dd>
+    </div>
+    <div>
+      <dt>Descrição</dt>
+      <dd><%= simple_format(produto.descricao) %></dd>
+    </div>
+  </dl>
+</article>

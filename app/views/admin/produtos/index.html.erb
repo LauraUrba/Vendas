@@ -1,0 +1,67 @@
+<% content_for :title, "Produtos" %>
+
+<section class="admin-produtos">
+  <header class="admin-produtos-cabecalho">
+    <div>
+      <p class="admin-etiqueta">ÁREA ADMINISTRATIVA</p>
+      <h1>Gerenciar produtos</h1>
+    </div>
+    <div class="admin-produto-acoes">
+      <%= link_to "Novo produto", new_admin_produto_path, class: "button" %>
+      
+    </div>
+  </header>
+
+  <% if notice.present? %>
+    <p class="admin-notice"><%= notice %></p>
+  <% end %>
+
+  <% if @produtos.empty? %>
+    <p class="admin-vazio">Ainda não há produtos cadastrados.</p>
+  <% else %>
+    <div class="admin-produtos-lista">
+    <% @produtos.each do |produto| %>
+      <article class="admin-produto-card">
+        <div class="admin-produto-card-cabecalho">
+          <div>
+            <p class="admin-produto-id">Produto #<%= produto.id %></p>
+            <h2><%= link_to produto.nome, admin_produto_path(produto) %></h2>
+            <span class="admin-status <%= produto.ativo? ? "ativo" : "desabilitado" %>">
+              <%= produto.ativo? ? "Ativo" : "Desabilitado" %>
+            </span>
+          </div>
+
+          <div class="admin-produto-acoes">
+            <%= link_to "Ver ficha", admin_produto_path(produto), class: "button btn-azul" %>
+            <%= link_to "Editar", edit_admin_produto_path(produto), class: "button" %>
+          <% if produto.ativo? %>
+              <%= button_to "Desabilitar", desabilitar_admin_produto_path(produto), method: :patch, class: "btn-perigo" %>
+          <% else %>
+              <%= button_to "Reabilitar", reabilitar_admin_produto_path(produto), method: :patch, class: "btn-sucesso" %>
+          <% end %>
+          </div>
+        </div>
+
+        <div class="admin-produto-card-conteudo">
+          <div class="admin-produto-miniaturas" aria-label="Fotos de <%= produto.nome %>">
+            <% if produto.imagens.attached? %>
+              <% produto.imagens.each_with_index do |imagem, indice| %>
+                <%= image_tag imagem, alt: "#{produto.nome}, foto #{indice + 1}" %>
+              <% end %>
+            <% else %>
+              <p>Sem fotos cadastradas</p>
+            <% end %>
+          </div>
+
+          <div class="admin-produto-resumo">
+            <p><strong>Preço:</strong> <%= preco_br(produto.preco) %></p>
+            <p><strong>Quantidade de fotos:</strong> <%= produto.imagens.count %></p>
+            <p class="admin-produto-descricao"><%= truncate(produto.descricao, length: 180) %></p>
+            <%= link_to "Abrir descrição e fotos", admin_produto_path(produto) %>
+          </div>
+        </div>
+      </article>
+    <% end %>
+    </div>
+  <% end %>
+</section>

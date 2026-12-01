@@ -1,22 +1,71 @@
-<h1>Pedido #<%= @pedido.id %></h1>
-<p>Status: <strong><%= @pedido.status %></strong></p>
+<% content_for :title, "Pedido ##{@pedido.id} | Gemialidades Weasley" %>
 
-<p>Nome: <%= @pedido.nome %></p>
-<p>CPF: <%= cpf_formatado(@pedido.cpf) %></p>
-<p>Endereço: <%= @pedido.endereco %></p>
-<p>Pagamento: <%= Pedido::FORMAS_PAGAMENTO[@pedido.forma_pagamento] %></p>
+<div class="pedido-container">
+    <h1 class="titulo-pedido">Pedido #<%= @pedido.id %></h1>
 
-<ul>
-    <% @pedido.line_items.includes(:produto).each do |item| %>
-        <li><%= item.quantidade %> × <%= item.produto.nome %> — <%= preco_br(item.subtotal) %></li>
+    <% titulo, texto, classe = {
+    "criado"       => ["Quase lá! Confirme a sua compra", "Revise os dados abaixo e finalize ou cancele o pedido.", "status-criado"],
+    "finalizado"   => ["Compra finalizada!", "Estamos preparando o seu pedido. Em breve ele será despachado.", "status-finalizado"],
+    "em_separacao" => ["Estamos preparando o seu pedido", "Os itens estão sendo separados para o envio.", "status-em-separacao"],
+    "enviado"      => ["Seu pedido foi despachado!", "Ele está a caminho do endereço informado.", "status-enviado"],
+    "cancelado"    => ["Pedido cancelado", "Esta compra foi cancelada.", "status-cancelado"]
+    }[@pedido.status] %>
+
+    <div class="pedido-status <%= classe %>">
+    <h2><%= titulo %></h2>
+    <p><%= texto %></p>
+    
+    <% if %w[finalizado em_separacao enviado].include?(@pedido.status) %>
+        <% concluidas = { "finalizado" => 1, "em_separacao" => 2, "enviado" => 3 }[@pedido.status] %>
+        <ol class="etapas">
+            <% [["Compra confirmada", "bi-check-lg"], ["Em preparação", "bi-box-seam"], ["Despachado", "bi-truck"]].each_with_index do |(nome, icone), i| %>
+                <li class="<%= i < concluidas ? 'feito' : (i == concluidas ? 'atual' : 'pendente') %>">
+                <i class="bi <%= icone %>"></i>
+                <span><%= nome %></span>
+                </li>
+            <% end %>
+        </ol>
     <% end %>
-</ul>
-<p><strong>Total: <%= preco_br(@pedido.total) %></strong></p>
+</div>
 
+    <div class="pedido-grid">
+        <section class="cartao-pedido">
+        <h2>Entrega e pagamento</h2>
+        <dl class="dados-pedido">
+            <dt>Nome</dt><dd><%= @pedido.nome %></dd>
+            <dt>CPF</dt><dd><%= cpf_formatado(@pedido.cpf) %></dd>
+            <dt>Endereço</dt><dd><%= @pedido.endereco %></dd>
+            <dt>Pagamento</dt><dd><%= Pedido::FORMAS_PAGAMENTO[@pedido.forma_pagamento] %></dd>
+            <dt>Status</dt><dd><strong><%= @pedido.status_rotulo %></strong></dd>
+        </dl>
+        </section>
 
-    <div class="acoes">
-        <% unless @pedido.cancelado? %>
-            <%= button_to "Cancelar pedido", pedido_path(@pedido), method: :patch, class: "btn-perigo" %>
-        <% end %>
-        <%= link_to "Voltar ao catálogo", catalogo_path, class: "button btn-azul" %>
+        <section class="cartao-pedido">
+        <h2>Itens do pedido</h2>
+        <ul class="resumo-itens">
+            <% @pedido.line_items.includes(:produto).each do |item| %>
+            <li>
+                <span><%= item.quantidade %> × <%= item.produto.nome %></span>
+                <strong><%= preco_br(item.subtotal) %></strong>
+            </li>
+            <% end %>
+        </ul>
+        <div class="resumo-linha total">
+            <span>Total (com frete)</span>
+            <span><%= preco_br(@pedido.total) %></span>
+        </div>
+        </section>   
     </div>
+
+    <div class="acoes-pedido">
+    <%= link_to "Voltar ao catálogo", catalogo_path, class: "link-voltar" %>
+
+    <% if @pedido.pode_finalizar? %>
+        <%= button_to "Finalizar compra", pedido_path(@pedido), method: :patch, params: { acao: "finalizar" }, class: "botao-principal" %>
+    <% end %>
+    
+    <% if @pedido.pode_cancelar? %>
+        <%= button_to "Cancelar pedido", pedido_path(@pedido), method: :patch, params: { acao: "cancelar" }, class: "botao-secundario" %>
+    <% end %>
+    </div>
+</div>

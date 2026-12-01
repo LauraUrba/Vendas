@@ -1,0 +1,11 @@
+<nav class="admin-menu" aria-label="Navegação administrativa">
+  <%= link_to "Produtos", admin_produtos_path %>
+  <%= link_to admin_pedidos_path do %>
+    <i class="bi bi-bell-fill"></i> Pedidos
+    <% if pedidos_novos_count > 0 %>
+      <span class="badge-novos"><%= pedidos_novos_count %></span>
+    <% end %>
+  <% end %>
+  <%= link_to "Métricas", admin_metricas_path %>
+  <%= button_to "Sair", destroy_admin_user_session_path, method: :delete %>
+</nav>

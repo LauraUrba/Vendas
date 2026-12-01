@@ -1,0 +1,37 @@
+<h1>Pedido #<%= @pedido.id %></h1>
+
+<% titulo, texto = {
+    "criado"       => ["Quase lá! Confirme a sua compra", "Revise os dados abaixo e finalize ou cancele o pedido."],
+    "finalizado"   => ["Compra finalizada!", "Estamos preparando o seu pedido. Em breve ele será despachado."],
+    "em_separacao" => ["Estamos preparando o seu pedido", "Os itens estão sendo separados para o envio."],
+    "enviado"      => ["Seu pedido foi despachado!", "Ele está a caminho do endereço informado."],
+    "cancelado"    => ["Pedido cancelado", "Esta compra foi cancelada."]
+}[@pedido.status] %>
+
+<div class="pedido-grid">
+    <section class="cartao-pedido">
+        <h2>Entrega e pagamento</h2>
+        <dl class="dados-pedido">
+        <dt>Nome</dt><dd><%= @pedido.nome %></dd>
+        <dt>CPF</dt><dd><%= cpf_formatado(@pedido.cpf) %></dd>
+        <dt>Endereço</dt><dd><%= @pedido.endereco %></dd>
+        <dt>Pagamento</dt><dd><%= Pedido::FORMAS_PAGAMENTO[@pedido.forma_pagamento] %></dd>
+        <dt>Status</dt><dd><strong><%= @pedido.status_rotulo %></strong></dd>
+        </dl>
+    </section>
+
+    <section class="cartao-pedido">
+        <h2>Itens do pedido</h2>
+        <ul class="resumo-itens">
+        <% @itens.each do |item| %>
+            <li><span><%= item.quantidade %> × <%= item.produto.nome %></span><strong><%= preco_br(item.subtotal) %></strong></li>
+        <% end %>
+        </ul>
+        <div class="resumo-linha total"><span>Total (com frete)</span><span><%= preco_br(@pedido.total) %></span></div>
+    </section>
+    </div>
+
+    <div class="acoes-pedido">
+    <%= link_to "Voltar aos pedidos", admin_pedidos_path %>
+    <%= link_to "Imprimir etiqueta", etiquetas_admin_pedido_path(@pedido), target: "_blank", rel: "noopener" %>
+</div>

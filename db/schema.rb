@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_212338) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_234024) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_212338) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "admin_users", force: :cascade do |t|
+    t.string "email", default: "", null: false
+    t.string "encrypted_password", default: "", null: false
+    t.string "reset_password_token"
+    t.datetime "reset_password_sent_at"
+    t.datetime "remember_created_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "username"
+    t.index ["email"], name: "index_admin_users_on_email", unique: true
+    t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
+    t.index ["username"], name: "index_admin_users_on_username", unique: true
+  end
+
   create_table "cars", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -57,6 +71,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_212338) do
     t.index ["car_id"], name: "index_line_items_on_car_id"
     t.index ["pedido_id"], name: "index_line_items_on_pedido_id"
     t.index ["produto_id"], name: "index_line_items_on_produto_id"
+  end
+
+  create_table "pedido_logs", force: :cascade do |t|
+    t.bigint "pedido_id", null: false
+    t.string "status_anterior"
+    t.string "status_novo"
+    t.bigint "admin_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["admin_user_id"], name: "index_pedido_logs_on_admin_user_id"
+    t.index ["pedido_id"], name: "index_pedido_logs_on_pedido_id"
   end
 
   create_table "pedidos", force: :cascade do |t|
@@ -81,6 +106,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_212338) do
     t.string "avatar_content_type"
     t.bigint "avatar_file_size"
     t.datetime "avatar_updated_at"
+    t.boolean "ativo", default: true, null: false
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -88,4 +114,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_212338) do
   add_foreign_key "line_items", "cars"
   add_foreign_key "line_items", "pedidos"
   add_foreign_key "line_items", "produtos"
+  add_foreign_key "pedido_logs", "admin_users"
+  add_foreign_key "pedido_logs", "pedidos"
 end

@@ -1,4 +1,4 @@
-<%= form_with(model: produto) do |form| %>
+<%= form_with(model: [:admin, produto]) do |form| %>
   <% if produto.errors.any? %>
     <div style="color: red">
       <h2>Não foi possível salvar o produto:</h2>
@@ -26,7 +26,7 @@
   </div>
 
   <div>
-    <%= form.label :imagens, "Fotos do produto (3 ou mais)", style: "display: block" %>
+    <%= form.label :imagens, "Fotos do produto (mínimo de 3)", style: "display: block" %>
     <%= form.file_field :imagens, multiple: true, accept: "image/*" %>
   </div>
 
