@@ -192,14 +192,27 @@ form > div, .formulario-campo {
 
 /* CATÁLOGO*/
 form.busca {
-  max-width: 600px;
+  width: min(100%, 900px);
   margin: 0 auto 28px;
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
 
-form.busca input[type="text"], form.busca input[type="search"] { flex: 1; min-width: 0; }
-form.busca input[type="submit"] { border-radius: 999px; padding: 10px 24px; background: var(--azul-escuro); }
+form.busca input[type="text"], form.busca input[type="search"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 14px 18px;
+  font-size: 1.1rem;
+}
+form.busca input[type="submit"] {
+  flex: 0 0 auto;
+  width: auto;
+  border-radius: 999px;
+  padding: 14px 28px;
+  background: var(--azul-escuro);
+  font-size: 1.1rem;
+}
 
 .catalogo-grid {
   display: grid;
@@ -554,6 +567,7 @@ header .admin-menu button:hover { background: #fff; color: var(--laranja); }
   .imagens { grid-template-columns: 1fr; }
   .resumo-carrinho { max-width: none; margin-left: 0; }
   form.busca { flex-direction: column; }
+  form.busca input[type="submit"] { width: 100%; }
 }
 
 @media (max-width: 480px) {
